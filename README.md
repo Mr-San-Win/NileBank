@@ -2,9 +2,9 @@
 
 A full-stack digital banking simulator and personal finance platform built with **Java 21, Spring Boot and PostgreSQL**.
 
-Designed around transactional consistency, concurrency-safe financial operations, scoped idempotency, secure authentication and automated integration testing. Features include virtual accounts, seven-currency exchange, savings, budgeting, recurring entries and Google Sign-In.
+Designed to keep balances correct during simultaneous requests, prevent duplicate money movements on supported retries, and test financial and security rules automatically. Features include virtual accounts, seven-currency exchange, savings, budgeting, recurring entries and Google Sign-In.
 
-[![Java 21](https://img.shields.io/badge/Java-21-007396)](backend/pom.xml) [![Spring Boot 3.5.16](https://img.shields.io/badge/Spring_Boot-3.5.16-6DB33F)](backend/pom.xml) [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)](compose.yaml) [![Build and PostgreSQL tests](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml) [![275 tests passed](https://img.shields.io/badge/Verified_tests-275_passed-2e7d32)](docs/TESTING.md) [![MIT license](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+[![Java 21](https://img.shields.io/badge/Java-21-007396)](backend/pom.xml) [![Spring Boot 3.5.16](https://img.shields.io/badge/Spring_Boot-3.5.16-6DB33F)](backend/pom.xml) [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)](compose.yaml) [![Build and PostgreSQL tests](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 **[Live Demo](https://nilebank.onrender.com/) · [Architecture](docs/ARCHITECTURE.md) · [API Reference](docs/API.md) · [Testing](docs/TESTING.md)**
 
@@ -14,12 +14,12 @@ Designed around transactional consistency, concurrency-safe financial operations
 
 ## Engineering Highlights
 
-- **Transactional integrity:** debit, credit and history commit together or roll back together.
-- **Concurrency safety:** PostgreSQL pessimistic row locks and deterministic multi-account lock ordering.
-- **Scoped idempotency:** retry-safe transfers, persisted quote execution and operation-specific retry records.
-- **Financial precision:** BigDecimal, fixed-precision numeric storage and one final currency-specific settlement rounding.
-- **Authentication:** Spring Security sessions, Google OIDC, CSRF and UUID-based ownership checks.
-- **Automated verification:** 275 recorded passing tests, including PostgreSQL integration and concurrency scenarios.
+- **All-or-nothing transactions:** debit, credit and history are saved together or rolled back together.
+- **Safe simultaneous operations:** PostgreSQL row locks prevent competing requests from overspending; consistent lock ordering reduces conflicts.
+- **Retry protection:** supported transfers and quote confirmations return the original result instead of moving money twice.
+- **Money precision:** BigDecimal and fixed-precision storage; exchange amounts round only once using the destination currency's decimal rules.
+- **Authentication:** session-based password/Google sign-in, protection against forged requests (CSRF), and account ownership checks.
+- **Automated verification:** PostgreSQL integration, simultaneous-operation and security tests run in GitHub Actions; dated results are recorded below.
 - **Container delivery:** GitHub Actions verifies and publishes tested images; Render releases are manual.
 
 ## Features
@@ -27,17 +27,17 @@ Designed around transactional consistency, concurrency-safe financial operations
 | Area | Implemented workflows |
 | --- | --- |
 | Banking | THB account, simulated deposits/withdrawals, reviewed internal transfers, paginated history |
-| Currency exchange | THB/USD/EUR/MMK/SGD/JPY/CNY wallets, expiring quotes, atomic settlement and replay protection |
+| Currency exchange | THB/USD/EUR/MMK/SGD/JPY/CNY wallets; expiring quotes, both balances updated together, and no second conversion when the same quote is confirmed again |
 | Historical rates | Pair selection, 7D/1M/3M reference charts and a dated accessible table |
-| Savings | Named THB accounts, targets, reviewed IN/OUT and immutable history |
+| Savings | Named THB accounts, targets, reviewed transfers in/out and recorded movement history |
 | Personal finance | Manual income/expenses, custom categories, monthly budgets, comparisons, insights, planning goals |
-| Recurring entries | Daily/weekly/monthly schedules, pause/resume, bounded catch-up and deduplication |
+| Recurring entries | Daily/weekly/monthly schedules, pause/resume, and missed entries created in limited batches without duplicates |
 | Partner banks | Fictional connections/movements; no real bank access |
-| Account security | Sessions, credential-change revocation, abuse controls, Google Sign-In |
+| Account security | Sign-in sessions, existing-session sign-out after credential changes, login abuse controls and Google Sign-In |
 
-Owner-tested Google login retains **Testing-mode audience** restrictions. Recovery/email and TOTP enrollment need configuration. [Activation status](docs/IMPLEMENTATION_STATUS.md).
+Google Sign-In is owner-tested and subject to Google's configured **Testing audience**. Password registration remains available. Recovery/email and authenticator (TOTP) setup require separate configuration. [Activation status](docs/IMPLEMENTATION_STATUS.md).
 
-Frankfurter supplies pinned CBM data; ECB coverage is narrower. These are **reference rates, not live trading prices**. No fabricated history/fallback rates.
+Frankfurter supplies published rates from one configured source: the **Central Bank of Myanmar (CBM)** by default, or the **European Central Bank (ECB)** with narrower currency coverage. These are **reference rates, not live trading prices**. Missing history or rates are never invented.
 
 ## System Architecture
 
@@ -46,18 +46,24 @@ flowchart TB
   Browser["Browser: HTML, CSS, vanilla JavaScript"] -->|HTTPS| Edge["Render TLS edge"]
   subgraph App["Render: Spring Boot modular monolith, serving frontend and API"]
     Security["Spring Security: sessions and CSRF"] --> MVC["Spring MVC REST controllers"]
-    MVC --> Modules["Banking, FX, savings and finance modules"]
-    Modules --> Data["JPA / JdbcTemplate and Spring transactions"]
+    MVC --> Banking["Banking"]
+    MVC --> FX["FX / currency exchange"]
+    MVC --> Savings["Savings"]
+    MVC --> Finance["Personal finance"]
+    Banking --> Data["JPA / JdbcTemplate and Spring transactions"]
+    FX --> Data
+    Savings --> Data
+    Finance --> Data
     Flyway["Flyway V1-V18 migrations"]
   end
   Edge --> Security
   Data -->|JDBC over TLS| DB[("Neon PostgreSQL 17")]
   Flyway --> DB
   Security -. OIDC sign-in only .-> Google["Google OpenID Connect"]
-  Rates["Frankfurter: pinned central-bank references"] -->|Latest and historical rates| Modules
+  Rates["Frankfurter: selected central-bank source"] -->|Latest and historical rates| FX
 ```
 
-Spring Boot serves the same-origin frontend/API. Google participates only in OIDC sign-in. [Detailed architecture and database model](docs/ARCHITECTURE.md).
+All four modules run inside one Spring Boot application with shared persistence and transaction management. It serves the frontend and API together; Google participates only in OIDC sign-in. [Detailed architecture and database model](docs/ARCHITECTURE.md).
 
 ## Application Screenshots
 
@@ -100,7 +106,7 @@ Authentic screenshots: local Docker views use fictional profiles and persisted s
 
 **Atomicity and concurrency.** Debit, credit, history and retry state share one transaction. Operations lock the parent account before checking balances; transfers lock accounts in deterministic UUID order. `@Transactional` supplies atomicity; the locking protocol prevents concurrent overspending. Ordering reduces, but does not eliminate, deadlocks.
 
-**Idempotency.** Keys commit with financial changes. Identical retries return the original result; conflicting parameters fail. Transfers, cash, savings, partners and quotes have distinct scopes. Legacy cash calls without keys and manual finance additions are not universally idempotent.
+**Retry safety (idempotency).** A request key identifies a supported operation and commits with its financial changes. Reusing it with identical parameters returns the original result; different parameters fail. Keys are scoped to the relevant account/operation; quote execution uses the quote ID. Legacy cash calls without keys and manual finance additions are not universally retry-safe.
 
 **Precision.** BigDecimal and fixed-precision PostgreSQL numeric columns represent money. FX-001 uses original decimal weights and one final downward rounding: JPY has zero decimals, others two. Persisted source/destination amounts control execution, never approximate display rates.
 
@@ -112,7 +118,7 @@ Authentic screenshots: local Docker views use fictional profiles and persisted s
 
 ## Testing and Verification
 
-Recorded local verification (28 November 2026): **275 passed · 0 failures · 0 errors · 0 skipped**, using PostgreSQL Testcontainers. Actions reflects main separately.
+Recorded local verification on **28 November 2026**: **275 passed · 0 failures · 0 errors · 0 skipped**, using PostgreSQL Testcontainers. This is a historical result, not an automatically updated count; the live Actions badge shows main's build status.
 
 ```sh
 cd backend
