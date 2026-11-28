@@ -13,8 +13,10 @@
   font-synthesis: none;
   --navy: #101f37;
   --blue: #255bec;
-  --muted: #718095;
+  --muted: #374151;
   --line: #e6eaf1;
+  --table-heading-bg: #182c49;
+  --table-heading-text: #ffffff;
 }
 * {
   box-sizing: border-box;
@@ -721,13 +723,13 @@ input::placeholder {
   text-align: left;
 }
 .transaction-table th {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.08em;
-  font-weight: 600;
-  color: #99a4b4;
-  padding: 11px 8px;
+  font-weight: 750;
+  color: #ffffff;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--line);
-  background: #fcfdff;
+  background: var(--table-heading-bg);
 }
 .transaction-table th:first-child {
   padding-left: 0;
@@ -735,8 +737,9 @@ input::placeholder {
 .transaction-table td {
   padding: 17px 8px;
   border-bottom: 1px solid #f0f3f7;
-  font-size: 13px;
-  color: #8490a2;
+  font-size: 15px;
+  color: #1f2937;
+  font-weight: 600;
 }
 .transaction-table tr:last-child td {
   border-bottom: 0;
@@ -777,11 +780,12 @@ input::placeholder {
 }
 .transaction-name small {
   display: block;
-  font-size: 12px;
-  color: #9ba6b5;
+  font-size: 14px;
+  color: #374151;
   margin-top: 5px;
   max-width: 175px;
   overflow-wrap: anywhere;
+  font-weight: 600;
 }
 .amount {
   font-weight: 650 !important;
@@ -793,11 +797,12 @@ input::placeholder {
   color: #2d9679 !important;
 }
 .status-badge {
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 7px;
   border-radius: 4px;
   background: #eef8f4;
-  color: #4b9a80;
+  color: #14532d;
+  font-weight: 700;
 }
 .table-scroll {
   overflow-x: auto;
@@ -806,7 +811,7 @@ input::placeholder {
   display: flex;
   align-items: center;
   gap: 11px;
-  color: #91a0b5;
+  color: #374151;
   margin-top: 22px;
 }
 .demo-footnote > span {
@@ -1313,3 +1318,29 @@ input, select, textarea { font-size: 16px; }
 #fx-chart-data table { width:100%; border-collapse:collapse; }
 #fx-chart-data th, #fx-chart-data td { padding:10px 12px; text-align:left; font-size:14px; border-bottom:1px solid var(--line); }
 #fx-chart-data th:first-child, #fx-chart-data td:first-child { white-space:nowrap; }
+
+/* Transaction identifiers need visual weight, not just a darker tint. */
+.transaction-table td.reference-col { color:#1f2937; font-weight:750; font-variant-numeric:tabular-nums; }
+.panel-title > p, .panel-title .muted { color:#374151; font-weight:550; }
+@media(max-width:650px) { .transaction-table th { font-size:13px; } .transaction-table td { font-size:14px; } .transaction-name small { font-size:13px; } }
+
+/* Separate the column headings from transaction data. */
+.transaction-table th:first-child { padding-left:12px; border-radius:6px 0 0 0; }
+.transaction-table th:last-child { border-radius:0 6px 0 0; }
+
+/* Shared column-heading treatment across dashboard, history, finance and FX tables. */
+.transaction-table thead th,
+#fx-chart-data thead th {
+  background: var(--table-heading-bg);
+  color: var(--table-heading-text);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--table-heading-bg);
+}
+.transaction-table thead th:first-child,
+#fx-chart-data thead th:first-child { border-radius: 6px 0 0 0; }
+.transaction-table thead th:last-child,
+#fx-chart-data thead th:last-child { border-radius: 0 6px 0 0; }
