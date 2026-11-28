@@ -1,8 +1,17 @@
 # Deployment preparation and operating runbook
 
-This is an educational simulator. No public deployment has been performed. Local
-verification does not establish production readiness. Do not enter real banking
+This educational simulator is publicly hosted on Render with Neon PostgreSQL.
+Public availability and local verification do not establish production banking readiness. Do not enter real banking
 information. Google login, if enabled, necessarily stores a real Google name/email.
+
+## Hosted demo and releases
+
+The current demo uses a prebuilt public GHCR image on Render Free and certificate-
+validated JDBC to Neon. GitHub Actions verifies the tested JAR/runtime image before
+publishing; the operator manually chooses an immutable digest in Render. A code
+merge is not a deployment. Free-host inactivity and restarts end in-memory sessions.
+Read [Render/Neon setup](RENDER.md) for the image-backed path and environment settings.
+The single-host Compose guidance below describes a separate deployment option.
 
 ## Profiles and network boundaries
 
@@ -84,7 +93,7 @@ console and secret store without placing them in version control.
 
 ## Migration and release sequence
 
-Never edit applied V1–V15 migrations or enable Flyway clean on persistent data.
+Never edit applied V1–V18 migrations or enable Flyway clean on persistent data.
 Take a backup, restore to a separate staging database, run migrations there and
 verify representative login and financial operations. Flyway validates checksums.
 For exchange settlement/provider changes, follow the offline quote-drain procedure

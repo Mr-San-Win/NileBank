@@ -1,102 +1,70 @@
-# Implementation status
+# Project status
 
-## Local completion checkpoint — 23 November 2026
+## Current checkpoint — 28 November 2026
 
-Branch: `feature/nilebank-completion`. Work is local only: no push, merge or public
-deployment is authorized. The original FX-001 implementation and all applied
-V1–V9 migrations were preserved. New migrations are V10–V18.
+The application is available at [nilebank.onrender.com](https://nilebank.onrender.com/).
+It is a publicly hosted educational demo, not production banking software.
+Source is merged into `main`; release images are verified and published by GitHub
+Actions, then deployed manually to Render by immutable image digest. PostgreSQL
+persists separately in Neon. The live stylesheet matched the repository during
+this review and the database-backed health endpoint reported UP.
 
-| Milestone | Status | Verified implementation / remaining limits |
+## Feature and activation matrix
+
+| Area | Implementation | Hosted/external boundary |
 | --- | --- | --- |
-| AUTH-001 | Implemented | Optional default-off Google OIDC, Spring-managed code flow, PKCE/state/nonce/token validation, UUID identity mapping, collision rejection and concurrent provisioning. Real Google credentials/consent remain external and unverified. |
-| AUTH-002 | Implemented with documented limits | Explicit password-proof linking/unlinking, last-method protection, method settings, password change, database credential-version revocation, redacted security events and bounded per-process IP limits. Default-off SMTP recovery and encrypted TOTP MFA are implemented. Both login paths enforce pending-factor authorization. Real SMTP/Google delivery/configuration remains external; profile email confirmation is implemented; Google-only MFA enrollment/management now uses explicit recent same-identity Google proof when configured. |
-| FX-002 | Implemented | Seven wallets, all 42 directions under a complete snapshot, JPY precision, exact settlement, persisted quotes/replay, pinned CBM reference source. ECB intentionally excludes MMK. Rates are delayed official references, not executable market prices. |
-| FIN-001 | Implemented | Owned categories, archival, entry editing/filtering/sorting, monthly budgets/summaries/comparisons, recurring daily/weekly/monthly entries with idempotent bounded generation and documented date policies. Tracker entries never debit simulated funds. |
-| SAVE-001 | Implemented | Up to ten named THB savings accounts, targets/status, atomic IN/OUT, parent-first locking, retry keys and immutable history. No interest; planning goal allocations remain separate. |
-| BANK-001 | Implemented hardening | Cash retry records, ownership/status/precision checks, full banking/FX/partner/savings concurrency and rollback regression coverage. Legacy cash calls without keys remain non-idempotent. No double-entry ledger or reconciliation engine. |
-| UI-001 | Implemented and exercised | Existing vanilla-JS interface extended with security, seven currencies, categories/recurrence and real savings. Actual Chromium forms, confirmation flows, navigation and 390px overflow checks passed. No formal accessibility audit. |
-| TEST-001 | Implemented | PostgreSQL 17 Testcontainers, deterministic OIDC protocol fixtures, financial invariants, recurrence, revocation and production-profile HTTP tests. Final totals below. |
-| DOC-001 | Implemented | README, API/architecture, identity/security, currencies, recurrence, savings, migrations, testing, deployment and privacy documentation. |
-| DEPLOY-001 | Preparation implemented | Secure production profile, environment checks, exact configured proxy trust, structured logs, private DB, non-superuser app role, resource limits and read-only app filesystem. Local template/restore checks passed. Host Nginx ingress template, GPG-encrypted backup tooling and certificate-validating health probe are implemented and locally tested; external activation remains outstanding. |
+| Password authentication | Registration, BCrypt, sessions, logout, CSRF and credential-version revocation | Available in the demo |
+| Google OIDC | Framework code flow, validated identity mapping, explicit linking/unlinking and optional recent identity proof | Enabled on the hosted app; the owner confirmed a successful real Google login. Last configured in Testing mode; broad public Google access is not assumed |
+| Recovery and confirmation | Hashed delivered single-use tokens, SMTP transport, revocation and purpose separation | External SMTP setup required; public auth options reported recovery disabled |
+| TOTP MFA | Encrypted seeds, pending-only login, OTP replay controls and one-time backup codes | Enrollment requires configured encryption keys; public activation not claimed |
+| Banking | Primary THB account, cash operations, internal transfers, ownership, history and concurrency safeguards | Available with simulated funds |
+| FX | Seven wallets, exact settlement, persisted expiring quotes and replay protection | Reference-provider availability/coverage still applies |
+| Historical rates | Authenticated read-only 7/30/90-day series, pinned provider, actual dates, bounded cache and SVG/table presentation | Daily publications, not intraday trading prices |
+| Savings | Named THB accounts, atomic IN/OUT, targets, status and immutable movement history | No interest accrual |
+| Finance | Manual entries, owned categories, monthly budgets, comparisons, recurring rules and planning goals | Separate from bank balances; jobs do not run while the free host sleeps |
+| Fictional banks | Simulated connections and movements with consent and retry scopes | No real institution integration |
+| UI | Same-origin ES modules, self-hosted typography, responsive navigation and high-contrast table headings | Desktop and 390px browser checks passed; no formal accessibility certification |
+| Operations | Secure profiles, environment validation, structured logs, health, encrypted backup tools and a deployment runbook | Off-host backup/alert execution and public operating policies need an owner |
 
-## Executed evidence
+## Verification evidence
 
-- Savings checkpoint: 180 tests passed, zero failures/errors/skips.
-- Banking checkpoint: 186 tests passed, zero failures/errors/skips.
-- Production-preparation checkpoint: 194 tests passed, zero failures/errors/skips.
-- Previous final checkpoint: **195 tests passed**, including an untrusted-peer forwarding-header test.
-- Recovery checkpoint: **215 tests passed, zero failures/errors/skips**, including real SMTP transport, TLS failure, token concurrency and session revocation.
-- MFA checkpoint: **239 tests passed, zero failures/errors/skips**, including RFC vectors, encryption/key rotation, concurrent OTP/code consumption, password-recovery bypass prevention and a real signed Google callback requiring MFA.
-- Final Chromium MFA walkthrough passed enrollment, OTP replay rejection, pending API denial, TOTP login, recovery-code replacement/login and secure factor removal.
-- Email-confirmation checkpoint: **250 tests passed, zero failures/errors/skips**; separate token purposes, delivered ownership proof, concurrency, CSRF and default-off compatibility.
-- Chromium email confirmation passed: owned request, same-tab fragment removal, no automatic login, and confirmed profile status after normal sign-in.
-- Final remaining-scope suite: **258 tests passed, zero failures/errors/skips**. Signed-provider tests cover Google-only enrollment/management, unchanged null passwords, essential auth_time requests and rejection of missing/stale/future/malformed claims or wrong subjects.
-- Every frontend JS module passed syntax checks; seven exact currency-format assertions passed.
-- Isolated Chromium: registration/login, account creation, deposit/withdrawal,
-  reviewed internal transfer, savings IN/OUT, category/recurrence/budget/expense,
-  real reference quote/execution, fictional partner linking/movement, navigation,
-  390px overflow checks and logout passed; no JavaScript page errors.
-- Recovery browser verification passed real local SMTP request/delivery, same-tab
-  fragment capture/removal, password reset, new-password login and old-session revocation.
-- Root Compose image build/start/readiness and HTTP banking smoke passed using
-  fresh QA storage, without changing existing demo databases.
-- Custom-format PostgreSQL backup restored to a separate fresh database; audit
-  row counts matched. This is not a complete disaster-recovery certification.
-- Production template built/start/readiness passed; app role had no superuser,
-  database-creation or role-creation privileges. ECS structured logging was verified
-  from actual production-container output. QA containers were stopped/removed.
+- Latest recorded complete local Maven run: **275 tests, 0 failures, 0 errors, 0 skips**,
+  using PostgreSQL 17 Testcontainers. No H2 replacement or silent Docker skip.
+- Current main release: [verification and image publication passed](https://github.com/Mr-San-Win/NileBank/actions/runs/46151848411).
+- Financial coverage includes exact decimals, rollback, simultaneous withdrawals,
+  transfers, savings/FX concurrency and retry/replay conflicts.
+- Authentication coverage includes signed local-provider OIDC callbacks, invalid
+  protocol claims, identity races, CSRF/session changes, recovery and MFA boundaries.
+- History coverage includes provider parsing, actual date bounds, invalid/missing
+  data, caching, controlled errors and unauthenticated access rejection.
+- Browser checks exercised actual forms, money flows, finance/savings, history,
+  chart pair/period controls, error recovery and mobile overflow containment.
+- The runtime image passed isolated HTTPS-edge banking checks under a hard 512 MB
+  memory limit with all 18 migrations. Samples are not peak-load benchmarks.
+- The documentation review captured six genuine current UI screens, with fictional local
+  accounts for authenticated views and a public hosted sign-in screen. It did not create users or move money on the hosted service.
 
-## External setup and enrollment limitations
-
-Recovery now uses generic asynchronous requests, hashed single-use tokens, real SMTP
-transport and session revocation; production delivery requires external setup. It
-never creates credentials for a Google-only account or links identities by email. TOTP MFA now has encrypted seeds, pending-only authentication, replay/attempt controls
-and hashed recovery codes. Enrollment uses local password proof or, for Google-only profiles, explicit recent
-Google identity proof, with operator-managed encryption keys. Offline single-use
-recovery codes are provided; no insecure assisted bypass for losing all factors is
-implemented. Profile email confirmation preserves existing login permissions. Real provider/hosting setup is external. Google-only users cannot invent a local
-password or unlink their final method. Password proof is currently required to
-initiate explicit linking.
-
-Public registration still needs trusted HTTPS ingress/DNS, actual proxy-path
-verification, aggregate abuse controls, Google configuration if enabled, encrypted
-off-host backups and monitoring, support/privacy/retention decisions, and an approved
-data export/deletion workflow. The production template app owns its schema for Flyway;
-a separately privileged migrator/runtime role design remains a security improvement.
+See [testing](TESTING.md) for the recorded run, commands, requirements and evidence boundaries.
 
 ## Readiness
 
-- Local development: verified for implemented features.
-- Integration tests: verified on real PostgreSQL 17.11.
-- Staging: preparation available; actual hosting/TLS/Google integration not verified.
-- Production: **not established**. No public deployment, performance benchmark,
-  independent security assessment or legal compliance claim.
+| Environment | Assessment |
+| --- | --- |
+| Local development | Verified Docker setup and packaged frontend/backend |
+| Integration tests | Verified on real PostgreSQL with isolated fixtures |
+| Public educational demo | Running on Render/Neon; health and stylesheet checked |
+| Production financial service | Not established and outside this simulator's purpose |
 
-## Continuation constraints
+## Remaining limits
 
-Do not alter applied migrations, discard local work or delete persistent financial
-data. No remote publication or deployment without explicit approval. See
-[deployment runbook](DEPLOYMENT.md) for environment-dependent work and
-[testing guide](TESTING.md) for reproducible commands.
+Google login is enabled and owner-tested on the hosted app; the public options endpoint independently reports googleEnabled=true. Publishing the OAuth audience beyond configured test users remains a separate decision. SMTP activation and inbox delivery checks remain external tasks.
+Free hosting has cold starts and in-memory sessions end on restart. Provider rates
+are reference data and can be unavailable. The conservative Render proxy policy
+can group visitors for per-process authentication limiting. There is no distributed
+session/rate-limit service, production double-entry ledger, reconciliation engine,
+real payment processing or independent security/performance certification.
 
-## Final scope boundary
-
-The approved local banking, FX, finance, savings, UI, authentication/security, tests,
-documentation and deployment-preparation features are implemented. Remaining work
-is external activation/verification and explicit operating policy: real Google
-clients and auth_time settings, SMTP sender/inbox delivery, TLS/hosting/proxy trust,
-monitoring/off-host backups and privacy/support ownership. Mandatory email enforcement
-for existing/new public users needs a deliberate rollout decision; local compatibility
-is preserved. No push or deployment is authorized here. Recovery codes are the
-implemented lost-authenticator path; no email-only bypass for lost-all-factors exists.
-
-## Operational tooling checkpoint
-
-The full Maven suite was rerun: 258 passed, zero failures/errors/skips. Six
-operational unit tests passed. Isolated PostgreSQL encrypted backup/restore,
-permissions, overwrite refusal, corrupted ciphertext rejection and failed-dump
-cleanup passed. Real local HTTPS accepted a trusted QA certificate and rejected
-an untrusted one. The Nginx template passed syntax validation with actual QA
-certificate files; real proxy forwarding/cookies/rate behavior still needs staging.
-See [operational preparation](OPERATIONS.md). No dependencies, application logic
-or migrations changed. Hosting is not selected, and no public deployment is authorized.
+Off-host backup retention, recovery drills, monitoring/alerts, privacy retention,
+user-data support/export/deletion policy and an explicit operator remain operational
+responsibilities. Never delete financial records or rewrite migrations as a setup
+workaround. [Deployment](DEPLOYMENT.md) · [Privacy](PRIVACY.md).

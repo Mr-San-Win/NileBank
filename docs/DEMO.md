@@ -1,51 +1,72 @@
-# Application demo
+# Demo walkthrough
 
-Use the Docker startup instructions in README. Every name, account, balance and payment here is fictional.
+NileBank uses fictional accounts and simulated money. No real bank details, payment
+cards or financial records are required. The [hosted demo](https://nilebank.onrender.com/)
+may need time to wake after inactivity; the [local Docker setup](../README.md#run-locally)
+is useful for a predictable presentation.
 
-1. Show the demo notice. Register Alex Example with an example.test email and a dedicated demo password. Sign in.
-2. Create a virtual account. Explain that its initial balance is 0.00 THB.
-3. Deposit 1,000.50 simulated THB. Withdraw 100.25. Show the 900.25 balance and two persisted history rows.
-4. Copy Alex's generated account number. Sign out. Register and create Jamie Example's account, then copy that account number.
-5. Sign out and sign back in as Alex. Transfer 250.25 to Jamie. Show the review step, confirm it, and inspect the 650.00 sender balance and reference.
-6. Sign in as Jamie and verify the 250.25 received balance and matching reference. A separate browser profile can retain both sessions; ordinary tabs share a session cookie.
-7. Attempt to withdraw more than the balance. Show the error and unchanged history/balance.
-8. Discuss the tests: multiple threads start together against PostgreSQL, pessimistic locks prevent overspending, transaction rollback prevents partial transfers, and a persisted idempotency key prevents duplicate retries.
+## Banking flow
 
-Show the code in TransferService and the PostgreSQL concurrency tests. Explain why transaction boundaries and locks solve different problems. Do not call this real banking or production-ready software.
+1. Register a fictional profile, sign in and create a primary account. Its opening balance is zero.
+2. Deposit 1,000.50 simulated THB and withdraw 100.25. Confirm the 900.25 balance and persisted history.
+3. Create a second user/account in a separate browser profile or private window and copy its account number. Ordinary tabs share a session cookie.
+4. Transfer 250.25 from the first account to the second. Review before confirmation, then verify the sender has 650.00 and the recipient 250.25, with matching reference.
+5. Try an insufficient-funds withdrawal. Confirm it fails without adding a successful history entry.
+
+Discuss the difference between transaction atomicity, row-lock concurrency control
+and idempotent retries. A timeout does not prove an operation failed: inspect
+history and reuse the original retry key where supported.
+
+## Currency exchange
+
+Open Currency exchange. Inspect all seven wallets and the source/publication date.
+Change From/To to select the chart pair, then try 7D, 1M and 3M. Expand the dated
+rate table for an accessible alternative. Missing days are not fabricated and the
+chart does not represent intraday market ticks.
+
+Request a small conversion quote, inspect source/destination amounts, confirm and
+check wallet balances/history. Quotes expire after 120 seconds. Persisted amounts
+control execution, not the approximate display rate. JPY uses whole yen.
+
+## Savings and personal finance
+
+- Create a named THB savings account with an optional target. Move 100 from main
+  to savings and 25 back; the combined balance is conserved.
+- Record fictional manual income and an expense, set a category budget, inspect
+  comparisons and edit/filter an entry. Explain that tracker records do not move
+  simulated bank funds.
+- Create a category and a monthly recurring entry beginning today. Refreshing must
+  not duplicate a due occurrence. Planning goals remain distinct from funded savings.
+- If demonstrating partner connections, identify them explicitly as fictional.
+
+## Security settings
+
+Show the available sign-in methods and password change/session revocation behavior.
+Google Sign-In is active on the hosted demo and was owner-tested with an allowed
+Google account. The OAuth audience was configured in Testing mode; do not assume
+all Google users are allowed. SMTP delivery and authenticator enrollment still
+require separate configuration.
+Use deterministic local OIDC/SMTP fixtures and test-only encryption keys for a
+security demonstration; never display real credentials or raw recovery tokens.
+
+## Screenshots
+
+Authenticated screens in the [gallery](../README.md#screenshots) were captured from
+the running local Docker application using fictional profiles and actual persisted
+operations. The sign-in screen came from the hosted app with Google enabled.
+Historical chart data came from the configured provider. No real customer data is shown.
 
 ## Troubleshooting
 
-- Docker unavailable: start Docker Desktop's Linux engine. Tests need real Docker/PostgreSQL.
-- Missing DB_PASSWORD: copy/edit the ignored .env file.
-- App unhealthy: `docker compose logs app db`, then check `docker compose ps`. Do not post environment files or passwords.
-- Port busy: stop the conflicting local process or change the loopback port mapping deliberately.
-- Initial build fails downloading dependencies: check connectivity to Maven Central/Docker Hub and retry after the condition changes. No offline build is promised.
-- Changed database password with an existing volume: changing POSTGRES_PASSWORD does not change an already initialized database role. Restore the original local password or deliberately migrate the database credential. Do not delete the volume to hide the issue.
-- Session expires or app restarts: sign in again; persisted balances remain in PostgreSQL.
-- Lost monetary response: check history before repeating. Transfer retries must reuse the original idempotency key.
+| Symptom | Check |
+| --- | --- |
+| Render wake-up screen | Allow the free instance to start; a domain does not remove cold starts |
+| Maven Central HTTP 429 on Render source build | Use the verified runtime-image delivery path in [Render setup](RENDER.md); do not repeatedly retry downloads |
+| Missing database password locally | Edit ignored `.env`; do not post it |
+| Docker/test startup fails | Start the Linux container engine; review `docker compose ps` and app/database logs without sharing secrets |
+| Existing volume rejects a new password | Environment changes do not reset an initialized PostgreSQL role; update the actual role/clients deliberately |
+| Session expires after deployment | Sign in again; database balances persist |
+| FX unavailable | Check the provider/date/error; no fixed fallback is used |
+| Code merged but website unchanged | Wait for image publication, then manually select the new digest in Render |
 
-
-
-## Current extensions
-
-See [currency exchange, fictional banks and finance tracking](EXTENSIONS.md) for the new schema, API, transaction guarantees, demonstration steps and limitations. The base account remains THB; foreign wallets support USD/EUR/MMK/SGD/JPY/CNY using real daily reference rates. Tracker entries and savings allocations are planning records separate from bank balances.
-
-## Expanded demonstration
-
-- Savings: create a zero-balance THB savings account, move 100 from main, then 25
-  back. The combined main/savings balance remains unchanged. A goal is optional
-  metadata; planning allocations on the finance screen do not fund this account.
-- Categories and recurring: create an expense category and a monthly schedule
-  starting today. Open finance to materialize the due occurrence; refreshing again
-  does not duplicate it. Explain short-month anchoring and pause/resume policies.
-- Finance: edit a manual entry, filter/sort, set a monthly category budget and
-  inspect the deterministic summary. Explain why this never debits simulated money.
-- Security: inspect available sign-in methods. Password changes invalidate existing
-  sessions. Google is hidden until configured; recovery and authenticator enrollment require explicit environment configuration.
-
-Use [the isolated browser walkthrough](TESTING.md) for reproducible checks without
-changing the existing demo database.
-
-With local QA configuration, demonstrate authenticator setup, one-time recovery
-codes, pending-login API denial, a fresh TOTP login and code replacement. Never use
-production keys or real emails in a portfolio demonstration. See [MFA](MFA.md).
+[Full testing instructions](TESTING.md) · [Deployment and rollback](DEPLOYMENT.md).
