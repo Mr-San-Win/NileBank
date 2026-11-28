@@ -1,4 +1,4 @@
-# Full-stack source layout
+# Historical Full-stack source layout
 
 This structural refactor separates source ownership while retaining one same-origin Spring Boot service. It introduces no product features or business-rule changes.
 
@@ -34,3 +34,6 @@ local-only publication status are in [implementation status](IMPLEMENTATION_STAT
 ## Repository integration
 
 The recreated repository's initial main commit is preserved as an ancestor of the refactor branch. Its LICENSE was retained, and the one-line README was combined with the existing application documentation by retaining the complete project README. The refactor and subsequent documentation cleanup were merged into main through pull requests #1 and #2. Main is the default branch and contains that historical application baseline. Later local completion work has not been published by this workstream. No force-push or historical commit rewrite was used.
+
+The verification totals above describe the original structural refactor, not the
+current application suite. See [current testing evidence](TESTING.md).

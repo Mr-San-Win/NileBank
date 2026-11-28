@@ -37,7 +37,7 @@ forward fix; do not delete users or identity rows to restore an old binary.
 
 Google login is disabled by default. Password login and all banking features work
 without Google credentials or Google connectivity. `GET /api/v1/auth/options` returns
-only the public `googleEnabled` flag; the frontend displays the link when enabled.
+public capability flags (`googleEnabled` and `recoveryEnabled`); the frontend displays the link when enabled.
 
 When enabled, Spring Security OAuth2 Client implements Authorization Code Flow.
 Google discovery is pinned to `https://accounts.google.com`; startup needs provider
@@ -104,3 +104,31 @@ and explicit linking after the standard OidcUserService has validated provider d
 Optional [recent Google verification](GOOGLE_REAUTHENTICATION.md) supports
 Google-only MFA management. It requires the same bound subject and recent validated
 authentication time, never matching email or an unvalidated browser claim.
+
+## Hosted demo configuration
+
+The hosted app at `https://nilebank.onrender.com` has Google Sign-In enabled.
+The project owner confirmed a successful real login; the public options endpoint
+also reports Google enabled. The OAuth client was configured as External/Testing,
+so only configured test users should be assumed to have access. Publishing the
+Google audience is a separate provider-console decision, not a code deployment.
+
+The registered Web application callback is:
+
+```text
+https://nilebank.onrender.com/login/oauth2/code/google
+```
+
+No purchased domain is required for this existing HTTPS origin. Set the actual
+client ID and secret directly in Render's private environment along with
+GOOGLE_LOGIN_ENABLED=true and the exact GOOGLE_REDIRECT_URI above. Never commit,
+paste or screenshot a client secret. A new Google identity cannot silently log
+into an existing password profile just because the email matches; use explicit
+linking from an authenticated existing account where appropriate.
+
+The provider client secret is a server credential, not a browser key. Rotate it
+at Google if exposed, replace the private Render value, and redeploy. Neither the
+repository nor the published runtime image contains actual OAuth credentials.
+For a future custom domain, register the new callback and update the application
+origin/callback configuration before testing it. The current Render address can remain the primary demo address; a custom domain
+is optional.

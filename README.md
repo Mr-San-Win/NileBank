@@ -1,261 +1,176 @@
-# NileBank — Digital Banking Simulator
+# NileBank
 
-A full-stack Java portfolio project demonstrating secure sessions, PostgreSQL transactions, explicit row locking, and retry-safe transfers through a responsive banking dashboard.
+A digital banking simulator and personal finance tracker built with **Java 21, Spring Boot and PostgreSQL**. Explore virtual accounts, retry-safe transfers, seven-currency exchange, savings and budgeting through a same-origin web dashboard.
 
-**Educational demo only. All money is simulated (THB, USD, EUR, MMK, SGD, JPY and CNY). NileBank is not a bank, does not connect to financial institutions, and cannot process real payments. Use fictional profile information and a demo password for password registration. Optional Google Sign-In shares your Google name and email; no real banking information is required.**
+[Live demo](https://nilebank.onrender.com/) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Testing](docs/TESTING.md)
 
-![Actual NileBank dashboard](docs/screenshots/dashboard-desktop.jpg)
+[![Build and PostgreSQL tests](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml)
+
+> **Educational simulation. All balances and transfers are fictional.** NileBank is not a bank, does not process real payments and has no connections to real financial institutions. Use fictional details for password-based registration and never enter banking credentials.
+
+![NileBank dashboard with simulated balances and transaction activity](docs/screenshots/dashboard-desktop.jpg)
+
+## Try the demo
+
+Open **[nilebank.onrender.com](https://nilebank.onrender.com/)**, register a fictional profile and create a virtual account. Accounts start at zero; add simulated funds using Deposit.
+
+To try a transfer, create a second account in another browser profile or private window and copy its account number. Ordinary tabs share a login session. There is no shared public demo password.
+
+The demo runs on Render Free with Neon PostgreSQL. It sleeps when idle, so the first visit can take a minute or longer. Restarting the application ends login sessions; persisted accounts and transactions remain in PostgreSQL.
+
+Google Sign-In is enabled on the hosted demo and has been manually tested by the project owner. The OAuth client was configured in Testing mode: only allowlisted Google test users should be assumed to have access. Password registration remains available. Email recovery/confirmation and authenticator enrollment require separate configuration. See [authentication](docs/AUTHENTICATION.md) and [current status](docs/IMPLEMENTATION_STATUS.md).
 
 ## Features
 
-- Register with a normalized unique email; sign in and out using server-side sessions.
-- Optional Google OpenID Connect Sign-In (disabled by default), with server-side token validation and safe internal identity mapping.
-- Manage sign-in methods, explicitly link/unlink Google, and change passwords with session revocation.
-- Create one virtual THB account, initially funded with zero.
-- Deposit simulated money, withdraw within the available balance, and transfer to another NileBank account.
-- Review a transfer before confirmation; replay the same idempotency key without moving funds again.
-- View persisted recent activity, paginated history, and account/profile details.
-- Create named simulated THB savings accounts; move funds atomically with retry keys, targets and immutable history.
-- Responsive desktop/mobile layout, keyboard-accessible forms, visible demo notices, loading and error states.
-- PostgreSQL constraints, Flyway migrations, explicit account row locks, and immutable successful-operation history.
+| Area | What is implemented |
+| --- | --- |
+| Accounts and transfers | One primary THB account, simulated deposits/withdrawals, confirmation before transfers, account-number recipients and paginated history |
+| Currency exchange | THB, USD, EUR, MMK, SGD, JPY and CNY wallets; dated reference quotes; atomic execution and replay protection |
+| Rate history | Real daily publications, currency-pair selection, 7-day/1-month/3-month charts and an accessible data table |
+| Savings | Named simulated THB savings accounts, targets, main-account transfers and immutable movement history |
+| Personal finance | Separate manual income/expenses, owned categories, monthly budgets, comparisons and explainable summaries |
+| Recurring entries | Daily/weekly/monthly schedules, pause/resume, bounded catch-up and duplicate protection |
+| Demo partner banks | Explicitly fictional connections and simulated movements; no external bank access |
+| Account security | Server-side sessions, CSRF, credential-change session revocation and authentication abuse controls |
 
-## Exchange, demo banks and finance
+Reference rates come from a pinned central-bank source through Frankfurter: CBM by default, or ECB with explicitly narrower currency coverage. They are **published reference data, not live trading prices**. Missing history is not fabricated, and provider failures do not silently substitute fixed rates.
 
-- Pinned official reference rates fetched through Frankfurter on refresh; seven-currency wallets and dated 120-second quotes. CBM covers all seven; optional ECB mode explicitly excludes MMK quotes.
-- Fictional partner-bank connections and atomic, idempotent simulated movements.
-- Manual income/expense entry editing and filtering, owner-defined categories, monthly budgets, planning goals and explainable spending insights.
-- Daily/weekly/monthly recurring tracker entries with bounded catch-up, pause/resume and duplicate protection; never automatic bank movements.
+## Screenshots
 
-See [extension guide and API](docs/EXTENSIONS.md) for a test walkthrough, rate freshness, consistency design and limitations.
+Dashboard, exchange, finance, savings and mobile screens were captured from the running local Docker application with fictional profiles and persisted simulated transactions. The sign-in screen was captured from the hosted app with Google enabled. The chart uses actual published historical data. These are application screenshots, not mockups.
 
-## Stack
+| Currency exchange and rate history | Personal finance tracker |
+| --- | --- |
+| ![Seven-currency wallets and historical reference-rate chart](docs/screenshots/currency-exchange.png) | ![Income, expense, budget and category summary](docs/screenshots/finance-tracker.png) |
 
-Java 21 · Spring Boot 3.5.16 · Maven 3.9.11 wrapper · Spring MVC/Data JPA/Security/Validation · Flyway · PostgreSQL 17 · HTML/CSS/vanilla JavaScript ES modules · JUnit 5/Mockito/Spring Boot Test/Testcontainers · Docker Compose.
+<details>
+<summary>Sign-in, savings and mobile dashboard</summary>
 
-## Run locally with Docker
+### Sign-in
 
-Requires Git, Docker Desktop or Docker Engine with Compose, a running Linux container engine, internet access for the first image/dependency download and exchange rates, and a free localhost port 8080. Run the commands below from the repository root.
+![NileBank sign-in screen](docs/screenshots/sign-in.png)
 
-Clone the default branch:
+### Savings accounts
 
-```bash
+![Simulated savings account and transfer controls](docs/screenshots/savings.png)
+
+### Mobile dashboard
+
+<img src="docs/screenshots/dashboard-mobile.jpg" width="390" alt="NileBank dashboard on a 390-pixel mobile viewport">
+
+</details>
+
+## Technology
+
+| Layer | Stack |
+| --- | --- |
+| Backend | Java 21, Spring Boot 3.5.16, Spring MVC, Spring Data JPA, Spring Security, Bean Validation |
+| Data | PostgreSQL 17, Flyway V1–V18, BigDecimal and fixed-precision numeric columns |
+| Frontend | HTML, CSS, vanilla JavaScript ES modules, Fetch API, self-hosted Manrope font and SVG charts |
+| Testing | JUnit 5, Spring Boot Test, Mockito, PostgreSQL Testcontainers, optional Chromium walkthroughs |
+| Delivery | Maven Wrapper, Docker Compose, GitHub Actions and GitHub Container Registry |
+
+Spring Boot serves both the packaged frontend and `/api/v1` APIs. No separate frontend server or JavaScript framework is required.
+
+## Run locally
+
+Install Git and Docker with a running Linux container engine and Compose support. The first build requires network access for container images and Maven dependencies.
+
+```sh
 git clone https://github.com/Mr-San-Win/NileBank.git
 cd NileBank
+cp .env.example .env
 ```
 
-1. Copy the example configuration:
+Set `DB_PASSWORD` to a local-only database password in `.env`, then start:
 
-   ```bash
-   cp .env.example .env
-   ```
-
-   PowerShell: `Copy-Item .env.example .env`.
-
-2. Edit `.env` and replace `DB_PASSWORD` with a local demo database password. Keep `COOKIE_SECURE=false` for localhost HTTP. The file is ignored by Git.
-
-3. Start:
-
-   ```bash
-   docker compose up --build
-   ```
-
-4. Open [http://localhost:8080](http://localhost:8080). Health: [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health).
-
-The application port binds to loopback only. PostgreSQL is available only on the Compose network. Database readiness gates application startup; application health queries PostgreSQL. A named volume preserves demo data across restarts. `docker compose down` stops the project while retaining the volume.
-
-No preloaded login credentials exist. Register a fictional profile and create its virtual account. Add simulated funds, then create a second user/account (sign out first or use a separate browser profile) to demonstrate transfers. A normal second tab shares the same login cookie.
-
-## Optional Google Sign-In
-
-The application works without Google credentials. To enable Google, follow the
-[OAuth client setup and authentication guide](docs/AUTHENTICATION.md). Supply the
-client ID/secret only through your ignored environment and register the exact
-callback URI. No account linking or recovery shortcut is enabled by matching emails.
-
-## Tests and development
-
-Java 21 and Docker are required for the full suite. Node.js 20+ is needed for JavaScript syntax checks, and Python 3 for the optional HTTP smoke scripts. No frontend dependencies need installation. PostgreSQL integration tests are mandatory and fail if Docker is unavailable; they are not silently skipped.
-
-```bash
-cd backend
-sh mvnw -B clean verify
-cd ..
-for file in frontend/*.js; do node --check --input-type=module < "$file"; done
-node scripts/check_currency_format.mjs
-python3 scripts/smoke.py
-python3 scripts/smoke_extensions.py
+```sh
+docker compose up --build
 ```
 
-PowerShell: run `.\mvnw.cmd -B clean verify` inside `backend/`. An installed Maven can run `mvn -f backend/pom.xml clean verify` from the repository root. The smoke scripts require the Docker app to be running and create fictional persisted demo records. For a real Chromium walkthrough using a disposable database, follow [the testing guide](docs/TESTING.md).
+Open **[localhost:8080](http://localhost:8080)**. The health endpoint is `/api/v1/health`. On PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-Tests include registration, duplicate email, generic login errors, unauthenticated access, ownership, zero accounts, exact monetary validation, deposits/withdrawals, insufficient funds, immutable history, atomic transfers, idempotency replay/conflict, concurrent withdrawals, concurrent duplicate transfers, opposing transfers, mixed operations, CSRF rotation/logout, and a real HTTP session journey.
+The application binds to host loopback; PostgreSQL is private to the Compose network. A named volume retains demo data. `docker compose down` stops the services without deleting that volume. Keep `.env` out of Git. Changing an environment password does not automatically change a role in an already initialized database.
 
-The GitHub Actions workflow runs PostgreSQL tests through the backend Maven wrapper, checks every frontend JavaScript module and builds the single application image. Refactor verification results are documented in [the structural refactor guide](docs/REFACTOR.md).
+For host Java development, set `DB_URL`, `DB_USER` and `DB_PASSWORD` in the process environment and run `mvn -f backend/pom.xml spring-boot:run` against a dedicated PostgreSQL database. Spring Boot does not automatically load Compose's `.env` file.
 
-Observed on 30 October 2026: Java 21 `mvn -B verify` passed **56 tests, 0 failures, 0 errors, 0 skipped**, and packaged the executable JAR. The Docker build/start and database/application health checks passed. Both `python3 scripts/smoke.py` and `python3 scripts/smoke_extensions.py` passed; the former verifies the complete HTTP banking journey against Docker, including idempotent replay and cross-user ownership rejection. Browser QA verified the actual frontend on desktop and at a 390px mobile breakpoint. These are functional checks, not a performance benchmark or independent security audit.
-
-AUTH-001 authentication verification (21 November 2026): `sh mvnw -B clean verify`
-passed **112 tests, 0 failures, 0 errors, 0 skipped** on PostgreSQL 17.11
-Testcontainers. This includes the existing 97-test foundation plus real Spring OIDC
-callback tests against a local signed-token/JWKS provider. No real Google client,
-public deployment or new browser walkthrough was verified by this test run.
-
-AUTH-002 verification passed **132 tests, 0 failures, 0 errors, 0 skipped** on PostgreSQL 17.11, including account linking, credential revocation and abuse controls. See [account security](docs/ACCOUNT_SECURITY.md) for limits, default-off SMTP recovery and optional TOTP MFA.
-
-FX-002 verification passed **143 tests, 0 failures, 0 errors, 0 skipped**. The actual default provider fetch also returned all seven currencies. See [currency precision and reference-source policy](docs/CURRENCIES.md).
-
-FIN-001 verification (22 November 2026) passed **165 tests, 0 failures, 0 errors, 0 skipped**. See [personal finance and recurrence policies](docs/PERSONAL_FINANCE.md).
-
-SAVE-001 verification passed **180 tests, 0 failures, 0 errors, 0 skipped**. See [simulated savings design](docs/SAVINGS.md).
-
-BANK-001 verification (22 November 2026) passed **186 tests, 0 failures, 0 errors, 0 skipped**. See [banking retry and consistency rules](docs/BANKING_CONSISTENCY.md).
-
-For host Java development, use an independently running PostgreSQL instance and set `DB_URL`, `DB_USER`, and `DB_PASSWORD` in the process environment, then run `mvn -f backend/pom.xml spring-boot:run`. Spring Boot does not automatically load the Compose `.env` file. Use a fresh empty database so Flyway can create the schema.
-
-Final production-preparation verification passed **195 tests, 0 failures, 0 errors, 0 skipped**, including real Tomcat secure-cookie/proxy tests. The latest isolated browser walkthrough and root/production-template Compose health checks also passed. A PostgreSQL custom-format dump restored into a separate fresh QA database with matching audit-row counts. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the final checkpoint and verification boundaries.
-
-## Repository structure
-
-```text
-backend/
-  pom.xml, mvnw, mvnw.cmd, .mvn/
-  Dockerfile
-  src/main/java/           Spring Boot application
-  src/main/resources/     configuration and Flyway migrations
-  src/test/java/          unit, HTTP and PostgreSQL concurrency tests
-frontend/
-  index.html, styles.css, app.js, extensions.js, security.js,
-  currency.js, planning.js, savings.js
-docs/                     architecture, API, setup guides and screenshots
-scripts/                  optional HTTP smoke checks
-.github/workflows/        CI
-compose.yaml              single application service plus PostgreSQL
-```
-
-Maven copies `frontend/` into `backend/target/classes/static/` during `process-resources`, without resource filtering. The executable JAR contains those assets under `BOOT-INF/classes/static/`. Source assets are maintained only in `frontend/`; generated copies are ignored. Run a clean build after renaming or deleting assets to discard old output. Keep both directories together when building.
-
-Spring Boot serves the packaged frontend and `/api/v1` from the same origin, retaining session cookies, CSRF and security routing. Production requires no Node.js runtime or separate frontend server. The Docker build uses the repository root as its context and `backend/Dockerfile`.
-
-## Architecture
+## Engineering design
 
 ```mermaid
 flowchart LR
-  Browser["HTML / CSS / ES modules"] -->|"same-origin JSON + session + CSRF"| Security["Spring Security"]
-  Security --> Controllers["Validated controllers"]
-  Controllers --> Services["Transactional services + ownership"]
-  Services --> Repositories["JPA / JdbcTemplate"]
-  Repositories --> Postgres[("PostgreSQL")]
-  Flyway["Flyway migrations"] --> Postgres
+  Browser[HTML / CSS / JavaScript] -->|Session cookie + JSON + CSRF| Security[Spring Security]
+  Security --> API[Controllers and DTO validation]
+  API --> Services[Ownership and transactional services]
+  Services --> Persistence[JPA / JdbcTemplate]
+  Persistence --> DB[(PostgreSQL 17)]
+  Flyway[Flyway migrations] --> DB
+  Provider[Frankfurter / pinned central bank] -->|Reference data| Services
 ```
 
-Feature packages: `auth`, `user`, `account`, `transaction`, `transfer`, `exchange`, `partner`, `finance`, `savings`, `config`, and `common`. Controllers handle HTTP; services enforce business rules and transaction boundaries; repositories persist entities; DTOs define external contracts. The application serves its own static frontend, so no CORS configuration or separate frontend server is needed.
+**Atomic money movements.** A transfer debits the sender, credits the recipient and records its history in one database transaction. Failures roll back the complete operation.
 
-## Database
+**Explicit concurrency control.** Monetary operations acquire PostgreSQL row locks before validating/changing balances. Two-account transfers use deterministic UUID ordering to reduce deadlock risk. `@Transactional` supplies atomicity; the locking protocol prevents concurrent overspending.
 
-- `app_users`: UUID, name, normalized unique email, optional BCrypt password hash, creation timestamp.
-- `auth_identities`: user FK, provider, validated issuer/subject uniqueness and one identity per provider per user.
-- `bank_accounts`: UUID, unique owner FK, generated unique account number, THB currency constraint, numeric(19,2) nonnegative balance, ACTIVE/FROZEN status, optimistic version, creation timestamp.
-- `banking_transactions`: UUID, type/status, positive bounded numeric amount, source/destination FKs, unique reference, timestamp, sender-scoped idempotency key.
-- currency_wallets and exchange_quotes: foreign balances, expiring agreed rates and replay-safe execution with source provenance.
-- partner_connections and partner_movements: fictional bank balances, consent/state and scoped retry keys.
-- finance_entries, finance_budgets, finance_categories, recurring rules/occurrences and savings_goals: separate owner-scoped THB planning data.
-- cash_requests: immutable per-account/operation retry records for deposits and withdrawals.
-- savings_accounts and savings_movements: actual simulated THB savings balances and immutable retry-safe movements.
-- Flyway history and a small foundation metadata table track schema/application initialization.
+**Retry safety.** Transfer keys are persisted with the financial changes. Identical retries return the original result; different parameters under the same key are rejected. Cash requests, savings movements, partner movements and quote execution have their own documented retry scopes.
 
-Indexes support source/destination history by timestamp. A PostgreSQL trigger rejects updates/deletes to transaction rows. Successful operations are audited; rejected operations do not create financial history.
+**Exact settlement.** The backend uses BigDecimal. FX computes from original decimal currency weights and rounds down once at the destination scale. Persisted source/destination amounts are authoritative; approximate display rates never determine execution amounts. JPY uses whole yen; the other enabled currencies use two decimal places.
 
-## Security
+**Separate accounting domains.** Manual income, expenses, budgets, planning allocations and recurring entries never automatically debit simulated bank balances. Savings accounts hold actual simulated funds and use explicit atomic transfers.
 
-BCrypt strength 12; HTTP-only, SameSite=Lax session cookies; session ID rotation on login; CSRF on all POSTs, including login/registration; token rotation after login; logout invalidates the session. JSON errors hide stack traces, and response DTOs never expose password hashes. Backend services check account ownership and frozen status. CSP restricts scripts/styles to this origin, with framing blocked.
+This is a balance-based simulator with immutable successful-operation history, **not a production double-entry ledger**. See [architecture](docs/ARCHITECTURE.md) and [banking consistency](docs/BANKING_CONSISTENCY.md).
 
-JavaScript fetches a masked CSRF token from `GET /api/v1/auth/csrf`, sends it in the returned header on state-changing requests, and fetches a fresh token after login. No authentication tokens or passwords are placed in localStorage. Browser text from the API is inserted through `textContent`.
+## Verification
 
-For any deployment beyond this local demo, terminate HTTPS at a trusted proxy, set `COOKIE_SECURE=true`, configure proxy trust deliberately, and add operational and abuse controls. Local HTTP defaults are unsuitable for a public service.
+The latest recorded full local Maven verification passed **275 tests: 0 failures, 0 errors, 0 skipped** on PostgreSQL Testcontainers. The current release also passed GitHub's verification and image-publication jobs.
 
-## Consistency, locking and idempotency
+```sh
+cd backend
+sh mvnw -B clean verify
+```
 
-Every monetary change locks its account row with PostgreSQL `SELECT … FOR UPDATE` semantics before checking/changing its balance. Transfers lock both account rows in the same UUID string order to reduce deadlock risk. Pre-lock transfer lookups return scalar IDs rather than managed entities to avoid reusing stale balances.
+On Windows, use `.\mvnw.cmd -B clean verify` from `backend/`. Java 21 and Docker are required; PostgreSQL tests are not replaced with H2 or silently skipped. Reports are written to `backend/target/surefire-reports/`.
 
-A service transaction debits, credits, inserts history and stores the idempotency key together. Exceptions roll all of them back. The locked source serializes same-sender requests; a unique `(source_id, idempotency_key)` constraint provides a database backstop. Matching retries return the original transaction; changed recipient/amount conflicts. Failed transfers roll back their key, so a corrected retry may reuse it.
+Coverage includes monetary precision, rollback, concurrent withdrawals/transfers, retry conflicts, quote expiry/replay/ownership, FX conservation, identity provisioning, OIDC protocol failures, sessions, CSRF, recurrence and savings. Frontend checks cover module syntax, exact currency formatting and real browser journeys at desktop and 390px mobile widths.
 
-Amounts are BigDecimal throughout the backend. JSON monetary responses use decimal strings so JavaScript cannot lose precision while parsing large balances. Requests accept decimal strings. THB banking operations enforce at most two fractional digits, positive values and a 1,000,000 THB operation limit. FX applies the selected currency scale (JPY zero, other enabled currencies two).
+[Testing commands and evidence boundaries](docs/TESTING.md) · [GitHub Actions](https://github.com/Mr-San-Win/NileBank/actions/workflows/ci.yml)
 
-This is an account-balance simulator with append-only audit history, **not a production double-entry ledger**.
+## Security and operational limits
 
-## API overview
+- BCrypt password hashing, HTTP-only SameSite=Lax cookies, secure deployment cookies, login session rotation and logout invalidation.
+- Session-bound CSRF protection, including login and registration; ownership checks in backend services.
+- OIDC identities bind validated issuer/subject to internal UUIDs. Matching emails never automatically link accounts.
+- Optional recovery uses hashed expiring single-use tokens; optional TOTP uses encrypted seeds and one-time recovery codes. These features require real delivery/key configuration before activation.
+- No passwords or authentication tokens in localStorage. API errors omit stack traces and password hashes.
+- Sessions are in memory and do not survive application restarts. Authentication limits are per process; Render's deliberately untrusted forwarded-IP chain can group visitors by proxy peer.
+- Legacy cash API calls without retry keys remain non-idempotent. After an uncertain response or page reload, inspect history before starting a new monetary operation.
+- Database-owner privileges can defeat audit triggers. Public deployment does not establish independent security assurance, performance capacity or regulatory compliance.
+- Off-host backup operations, monitoring, retention and user-data support policies require an operator. Do not enter real financial information.
 
-All paths start with `/api/v1`. See [API documentation](docs/API.md) for bodies, CSRF, errors and retry semantics.
+## Deployment
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | /health | Database-aware health |
-| GET | /auth/csrf | Session-bound token/header |
-| POST | /auth/register | Register profile |
-| POST | /auth/login | Create authenticated session |
-| GET | /auth/me | Current profile |
-| POST | /auth/logout | Invalidate session |
-| POST | /accounts | Create virtual account |
-| GET | /accounts/me | Own account and balance |
-| POST | /transactions/deposit | Simulated deposit |
-| POST | /transactions/withdraw | Withdrawal |
-| POST | /transfers | Atomic idempotent transfer |
-| GET | /transactions?page=0&size=10 | Own paginated history |
+GitHub Actions verifies the application, builds and smoke-tests a runtime image from the tested JAR, then publishes it to GHCR after a successful main-branch run. Render uses an **explicit image digest**; merging code alone does not replace the live image. Updates are deployed manually after verification.
 
-## Optional password recovery
+The runtime-only path avoids Maven dependency downloads on Render, where shared-builder rate limits previously blocked source builds. Neon persists data separately from the ephemeral application container.
 
-Default-off SMTP recovery uses generic requests and hashed, expiring, single-use links. It preserves Google-only authentication and revokes sessions after reset. Local SMTP and browser tests passed; production inbox delivery remains unverified. [Setup and security details](docs/PASSWORD_RECOVERY.md).
+[Render + Neon guide](docs/RENDER.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Backup and monitoring tools](docs/OPERATIONS.md)
 
-Recovery verification passed **215 tests, 0 failures, 0 errors, 0 skipped**.
+## Repository map
 
-MFA verification passed **239 tests, 0 failures, 0 errors, 0 skipped**. Existing banking, finance and exchange regression tests remain included.
+```text
+backend/              Spring Boot source, Maven Wrapper, migrations and tests
+frontend/             HTML, CSS, JavaScript and self-hosted font assets
+docs/                 Architecture, APIs, configuration, operations and screenshots
+scripts/              HTTP, browser, formatting and operational checks
+infra/                PostgreSQL initialization and HTTPS proxy template
+.github/workflows/    Verification and gated runtime-image publication
+compose.yaml          Local application and PostgreSQL
+compose.production.yaml  Separate single-host deployment template
+```
 
-## Optional authenticator protection
+Maven packages `frontend/` into the executable JAR's static resources during the build. Maintain source assets in `frontend/`; generated `target/` copies are ignored.
 
-TOTP MFA uses encrypted seeds, one-time recovery codes and a pending-login boundary
-shared by password and Google sign-in. Enrollment is off until encryption keys are
-configured outside Git. [Setup, security and key rotation](docs/MFA.md).
+## Documentation
 
-## Optional email confirmation
+[Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Demo walkthrough](docs/DEMO.md) · [Schema migrations](docs/MIGRATIONS.md) · [Authentication](docs/AUTHENTICATION.md) · [Currency policy](docs/CURRENCIES.md) · [Savings](docs/SAVINGS.md) · [Personal finance](docs/PERSONAL_FINANCE.md) · [Privacy](docs/PRIVACY.md) · [Current status](docs/IMPLEMENTATION_STATUS.md)
 
-Security settings can send a purpose-specific confirmation link to the profile address.
-Confirmation never creates a login, links identities, resets passwords or moves funds.
-Existing login rules are preserved. [Configuration and rollout](docs/EMAIL_VERIFICATION.md).
-
-Email-confirmation verification passed **250 tests, 0 failures, 0 errors, 0 skipped**.
-
-Google-only MFA enrollment and management are implemented through explicit recent
-Google verification. The provider must supply a validated fresh `auth_time` claim;
-normal Google login remains unchanged. [Provider setup and safeguards](docs/GOOGLE_REAUTHENTICATION.md).
-
-The final remaining-scope suite passed **258 tests, 0 failures, 0 errors, 0 skipped**.
-
-## Deployment preparation
-
-`compose.production.yaml` is a separate private single-host template with the `prod` profile, secure cookies, explicit proxy trust, environment checks, bounded resources and a non-superuser database application role. It still requires an operator-managed HTTPS proxy and external setup. [Read the runbook](docs/DEPLOYMENT.md) before using it. No public deployment has been performed; production readiness is not established.
-
-## Screenshots and demo
-
-Screenshots were captured from the running app using fictional users and persisted simulated transactions. [Currency exchange](docs/screenshots/currency-exchange.png) · [Finance tracker](docs/screenshots/finance-tracker.png). [Mobile dashboard](docs/screenshots/dashboard-mobile.jpg). Follow [DEMO](docs/DEMO.md) for a step-by-step walkthrough.
-
-## Limitations and future improvements
-
-One primary THB account with USD/EUR/MMK/SGD/JPY/CNY exchange wallets. JPY uses whole yen; other supported currencies use two decimals. Ordinary withdrawals and account-to-account transfers use THB. Optional SMTP password reset is implemented and disabled by default; real delivery must be configured and verified. Optional TOTP MFA requires an encryption key ring; Google-only enrollment uses optional recent Google verification and requires provider claim setup. Optional email confirmation is implemented without locking existing users out. No admin UI or self-service primary-account freeze action. Basic per-process authentication rate limiting is implemented; distributed abuse protection still needs a trusted ingress. Frozen state is enforced in the backend and integration tests. Sessions live in application memory and expire on restart. The UI keeps a pending transfer key in tab memory: after a reload or uncertain response, inspect history before starting a fresh transfer. Deposits and withdrawals now accept scoped retry keys; the browser retains one for the same open form. Reloading or opening a new form creates a new key, so inspect history after an uncertain response before starting again. Legacy API calls without keys remain non-idempotent.
-
-History contains successful financial operations only. The database owner could alter/disable its trigger; it is not an externally tamper-proof ledger. No independent security audit or performance benchmarks have been performed. No public deployment or real payment integrations exist.
-
-Potential improvements: rate limits and authentication abuse monitoring, additional recovery/support policy, stronger operational observability, more browser automation, an independently designed ledger, and reconciliation. Keep these separate from the simulator's educational claims.
-
-## Further reading
-
-[Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Testing](docs/TESTING.md) · [Migrations](docs/MIGRATIONS.md) · [Deployment preparation](docs/DEPLOYMENT.md) · [Privacy and limitations](docs/PRIVACY.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md)
-
-## Author
-
-**San Win**  
-Software Engineering Student — KMITL, Thailand
-
-
-Operational preparation: [HTTPS, encrypted backups and health checks](docs/OPERATIONS.md).
-
-Free demo hosting: [Render + Neon setup](docs/RENDER.md).
+Maintained by [San Win](https://github.com/Mr-San-Win).

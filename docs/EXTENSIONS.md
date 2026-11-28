@@ -61,7 +61,7 @@ All routes start with `/api/v1`, require authentication, and use the existing CS
 
 ## Verification and limits
 
-The original extension baseline passed 56 tests. The expanded suite now passes 195 tests against PostgreSQL with no failures, errors or skips. It covers exchange replay/expiry/ownership/rollback, shared-lock contention, partner replay/conflict/rollback/reconnection, and finance isolation/arithmetic/pagination/concurrent goal allocation, plus the original banking/security tests. Provider parser tests use deterministic fixtures; the separate HTTP smoke script exercises the actual public provider.
+The latest recorded full suite passed 275 tests against PostgreSQL with no failures, errors or skips; see [current testing evidence](TESTING.md). It covers exchange replay/expiry/ownership/rollback, shared-lock contention, partner replay/conflict/rollback/reconnection, and finance isolation/arithmetic/pagination/concurrent goal allocation, plus the original banking/security tests. Provider parser tests use deterministic fixtures; the separate HTTP smoke script exercises the actual public provider.
 
 Run `mvn -f backend/pom.xml clean verify`, then `python3 scripts/smoke_extensions.py` against the running Docker application. The latter requires internet access and creates fictional persisted demo records. Both smoke scripts use only the Python standard library.
 
